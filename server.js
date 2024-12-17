@@ -12,6 +12,7 @@ require('dotenv').config();
 const app = express();
 
 // Use body-parser middleware to parse JSON data
+//test sushant
 
 app.use(bodyParser.json());
 app.use(cors({ origin: 'http://localhost:3000' }));
