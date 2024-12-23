@@ -1,218 +1,218 @@
 // Import required modules
 const express = require('express');
-const mongoose = require('mongoose');
-const { MongoClient } = require('mongodb');
 const bodyParser = require('body-parser');
-// const usermodel= require('../model/usermodel');
-const User = require('./model/User');
 const cors = require('cors');
-const jwt = require('jsonwebtoken');
-require('dotenv').config();
-// Initialize the Express app
+const authController = require('./src/controllers/authController');
 const app = express();
 
 // Use body-parser middleware to parse JSON data
-//test sushant
 
 app.use(bodyParser.json());
 app.use(cors({ origin: 'http://localhost:3000' }));
 
+//auth router
+app.post('/login', authController.login); // Route for login
+app.post('/register', authController.register); // Route for registration
 
-
-mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
-    .then(() => console.log('MongoDB connected successfully'))
-    .catch(err => console.log('MongoDB connection error:', err));
+// mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
+//     .then(() => console.log('MongoDB connected successfully'))
+//     .catch(err => console.log('MongoDB connection error:', err));
 
 // const bcrypt = require('bcrypt');
 // const User = require('../models/User');
 
 // Login Controller
-const login = async (req, res) => {
-  const { email, password } = req.body;
-  try {
-    // Find user by email
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
-    }
+// const login = async (req, res) => {
+//   const { email, password } = req.body;
+//   try {
+//     // Find user by email
+//     const user = await User.findOne({ email });
+//     if (!user) {
+//       return res.status(404).json({ message: "User not found" });
+//     }
 
-    // Validate password
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(401).json({ message: "Invalid credentials" });
-    }
+//     // Validate password
+//     const isMatch = await bcrypt.compare(password, user.password);
+//     if (!isMatch) {
+//       return res.status(401).json({ message: "Invalid credentials" });
+//     }
 
-    // Generate tokens
-    const authToken = jwt.sign(
-      { id: user._id, role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '15m' }
-    );
-    const refreshToken = jwt.sign(
-      { id: user._id },
-      process.env.JWT_REFRESH_SECRET,
-      { expiresIn: '7d' }
-    );
+//     // Generate tokens
+//     const authToken = jwt.sign(
+//       { id: user._id, role: user.role },
+//       process.env.JWT_SECRET,
+//       { expiresIn: '15m' }
+//     );
+//     const refreshToken = jwt.sign(
+//       { id: user._id },
+//       process.env.JWT_REFRESH_SECRET,
+//       { expiresIn: '7d' }
+//     );
 
-    // Send tokens
-    res.cookie('authToken', { httpOnly: true, secure: true });
-    res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: true });
-    res.status(200).json({ authToken, refreshToken });
-  } catch (error) {
-    console.log(error);
-    res.status(500).json({ message: "Server error", error });
-  }
-};
+//     // Send tokens
+//     res.cookie('authToken', { httpOnly: true, secure: true });
+//     res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: true });
+//     res.status(200).json({ authToken, refreshToken });
+//   } catch (error) {
+//     console.log(error);
+//     res.status(500).json({ message: "Server error", error });
+//   }
+// };
 // Create a MongoClient instance
-const client = new MongoClient(process.env.MONGO_URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-});
+// const client = new MongoClient(process.env.MONGO_URL, {
+//     useNewUrlParser: true,
+//     useUnifiedTopology: true,
+// });
 
 // Define an async function to connect to MongoDB and insert data
-async function connectMongoDB() {
-    await client.connect();
-    console.log('Connected to MongoDB');
-    return client.db(dbName);
-}
+// async function connectMongoDB() {
+//     await client.connect();
+//     console.log('Connected to MongoDB');
+//     return client.db(dbName);
+// }
 
 // POST API to insert data into MongoDB
-app.post('/insert', async (req, res) => {
-    try {
-        const db = await connectMongoDB(); // Connect to the database
-        const collection = db.collection('usertable'); // Replace with your collection name
+// app.post('/insert', async (req, res) => {
+//     try {
+//         const db = await connectMongoDB(); // Connect to the database
+//         const collection = db.collection('usertable'); // Replace with your collection name
 
-        const data = req.body; // Get data from the request body
-        const usermodeldata=new User({
-            name:data.name,
-            email:data.email,
-            password:data.password,
-            age:data.age,
+//         const data = req.body; // Get data from the request body
+//         const usermodeldata=new User({
+//             name:data.name,
+//             email:data.email,
+//             password:data.password,
+//             age:data.age,
 
-        }
+//         }
 
 
-        );
-        // Insert the data into the collection
-        // await usermodeldata.save();
-        const result = await collection.insertOne(usermodeldata);
+//         );
+//         // Insert the data into the collection
+//         // await usermodeldata.save();
+//         const result = await collection.insertOne(usermodeldata);
 
-        // Send response back to the client
-        res.status(201).send({ message: 'Data inserted successfully', result: usermodeldata});
-    } catch (error) {
-        console.error('Error inserting data:', error);
-        res.status(500).send({ message: 'Failed to insert data' });
-    }
-});
-app.get('/insert',async(req,res)=>{
-    try{
-        const db = await connectMongoDB(); // Connect to the database
-        const collection = db.collection('usertable'); // Replace with your collection name
-        // const data=collection.get();
-        const data = await collection.find({}).toArray(); 
-        res.status(201).send({
-            result:data
-        });
-    }
-    catch(error){
-        console.error('Error inserting data:', error);
-        res.status(500).send({ message: 'Failed to insert data' });
-    }
+//         // Send response back to the client
+//         res.status(201).send({ message: 'Data inserted successfully', result: usermodeldata});
+//     } catch (error) {
+//         console.error('Error inserting data:', error);
+//         res.status(500).send({ message: 'Failed to insert data' });
+//     }
+// });
+// app.get('/insert',async(req,res)=>{
+//     try{
+//         const db = await connectMongoDB(); // Connect to the database
+//         const collection = db.collection('usertable'); // Replace with your collection name
+//         // const data=collection.get();
+//         const data = await collection.find({}).toArray(); 
+//         res.status(201).send({
+//             result:data
+//         });
+//     }
+//     catch(error){
+//         console.error('Error inserting data:', error);
+//         res.status(500).send({ message: 'Failed to insert data' });
+//     }
    
 
-});
-app.get('/getuserlist', async (req, res) => {
-    try {
-        const { username, password } = req.body;
+// });
+// app.get('/getuserlist', async (req, res) => {
+//     try {
+//         const { username, password } = req.body;
 
-        // Check if the user already exists
-        const existingUser = await User.findOne({ username });
-        if (existingUser) {
-            return res.status(200).json({ message: 'Username already exists' });
-        }
+//         // Check if the user already exists
+//         const existingUser = await User.findOne({ username });
+//         if (existingUser) {
+//             return res.status(200).json({ message: 'Username already exists' });
+//         }
 
-        // Create a new user
-        const user = new User({ username, password });
-        console.log(user);
-        await user.save();
+//         // Create a new user
+//         const user = new User({ username, password });
+//         console.log(user);
+//         await user.save();
 
-        res.status(200).json({ message: 'User registered successfully' });
-    } catch (err) {
-        console.log(err);
-        if (err.code === 11000) {
-            // Duplicate key error for unique fields
-            return res.status(400).json({ message: 'user already exists' });
-        }
-        res.status(500).json({ message: 'Server error', error: err });
-    }
-});
+//         res.status(200).json({ message: 'User registered successfully' });
+//     } catch (err) {
+//         console.log(err);
+//         if (err.code === 11000) {
+//             // Duplicate key error for unique fields
+//             return res.status(400).json({ message: 'user already exists' });
+//         }
+//         res.status(500).json({ message: 'Server error', error: err });
+//     }
+// });
 // Register route (for testing purposes, to create a new user)
-app.post('/register', async (req, res) => {
-    try {
-        const { username, password } = req.body;
+// app.post('/register', async (req, res) => {
+//     try {
+//         const db = await connectMongoDB(); 
+//         const collection=db.collection();
 
-        // Check if the user already exists
-        const existingUser = await User.findOne({ username });
-        if (existingUser) {
-            return res.status(200).json({ message: 'Username already exists' });
-        }
+//         const { username, password } = req.body;
 
-        // Create a new user
-        const user = new User({ username, password });
-        console.log(user);
-        await user.save();
+//         // Check if the user already exists
+//         const existingUser = await User.findOne({ username });
+        
+//         if (existingUser) {
+//             return res.status(200).json({ message: 'Username already exists' });
+//         }
 
-        res.status(200).json({ message: 'User registered successfully' });
-    } catch (err) {
-        console.log(err);
-        if (err.code === 11000) {
-            // Duplicate key error for unique fields
-            return res.status(400).json({ message: 'user already exists' });
-        }
-        res.status(500).json({ message: 'Server error', error: err });
-    }
-});
+//         // Create a new user
+//         const user = new User({ username, password });
+//         console.log(user);
+//         collection.insertOne()
+//         // await user.save();
+
+//         res.status(200).json({ message: 'User registered successfully,Kindly login' });
+//     } catch (err) {
+//         console.log(err);
+//         if (err.code === 11000) {
+//             // Duplicate key error for unique fields
+//             return res.status(400).json({ message: 'user already exists' });
+//         }
+//         res.status(500).json({ message: 'Server error', error: err });
+//     }
+// });
 
 // Login route
-app.post('/login', async (req, res) => {
-    try {
-        const { username, password } = req.body;
+// app.post('/login', async (req, res) => {
+//     try {
+//         const { username, password } = req.body;
 
-        // Check if the user exists
-        const user = await User.findOne({ username });
-        if (!user) {
-            return res.status(200).json({status:false, message: 'user not register' });
-        }
+//         // Check if the user exists
+//         const user = await User.findOne({ username });
+//         if (!user) {
+//             return res.status(200).json({status:false, message: 'user not register' });
+//         }
 
-        // Check if the password matches
-        const isMatch = await user.comparePassword(password);
-        if (!isMatch) {
-            return res.status(200).json({status:false ,message: 'Invalid username or password' });
-        }
-          console.log("user",user);  // Generate tokens
-    const authToken = jwt.sign(
+//         // Check if the password matches
+//         const isMatch = await user.comparePassword(password);
+//         if (!isMatch) {
+//             return res.status(200).json({status:false ,message: 'Invalid username or password' });
+//         }
+//           console.log("user",user);  // Generate tokens
+//     const authToken = jwt.sign(
     
-        { id: user._id,  },
-        process.env.JWT_SECRET,
-        { expiresIn: '15m' }
-      );
-      const refreshToken = jwt.sign(
-        { id: user._id },
-        process.env.JWT_REFRESH_SECRET,
-        { expiresIn: '7d' }
-      );
-  console.log(refreshToken);
-    //   // Send tokens
-    //   res.cookie('authToken', { httpOnly: true, secure: true });
-    //   res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: true });
-      res.status(200).json({ authToken, refreshToken });
+//         { id: user._id,  },
+//         process.env.JWT_SECRET,
+//         { expiresIn: '15m' }
+//       );
+//       const refreshToken = jwt.sign(
+//         { id: user._id },
+//         process.env.JWT_REFRESH_SECRET,
+//         { expiresIn: '7d' }
+//       );
+//   console.log(refreshToken);
+//     //   // Send tokens
+//     //   res.cookie('authToken', { httpOnly: true, secure: true });
+//     //   res.cookie('refreshToken', refreshToken, { httpOnly: true, secure: true });
+//       res.status(200).json({ authToken, refreshToken });
 
-        // res.status(200).json({ status:true , message: 'Login successful', userId: user._id });
-    } catch (err) {
-        console.log("error",err);
-        res.status(500).json({ message: 'Server error', error: err });
-    }
-});
+//         // res.status(200).json({ status:true , message: 'Login successful', userId: user._id });
+//     } catch (err) {
+//         console.log("error",err);
+//         res.status(500).json({ message: 'Server error', error: err });
+//     }
+// });
 
 // Start the Express server
 const PORT = 3001;
