@@ -8,7 +8,7 @@ exports.register = async (req, res) => {
         const db = await connectMongoDB(); 
         const collection = db.collection('users'); // Assuming a "users" collection
 
-        const { email, password } = req.body;
+        const { email, password ,title,firstname , lastname , dob} = req.body;
 
         // Check if the user already exists
         const existingUser = await collection.findOne({ email });
@@ -21,7 +21,14 @@ exports.register = async (req, res) => {
        
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
-        const newUser = new User({ email, password:hashedPassword });
+        
+        const dobDate = new Date(dob);
+        console.log(dob);
+        if (isNaN(dobDate)) {
+            return res.status(400).json({ message: 'Invalid date format for DOB' });
+        }
+        const newUser = new User({ email, password:hashedPassword ,title:title,firstname:firstname,lastname:lastname,dob:
+            dobDate});
         await newUser.validate();
         // Save user to MongoDB
         const result = await collection.insertOne(
@@ -53,7 +60,7 @@ exports.register = async (req, res) => {
 
         res.status(200).json({ 
             status: true,
-            message: 'User registered successfully, kindly login', 
+            message: 'User registered successfully', 
             userId: result.insertedId, 
             authToken, 
             refreshToken 
@@ -67,7 +74,38 @@ exports.register = async (req, res) => {
         res.status(500).json({ message: 'Server error', error: err });
     }
 };
+exports.checkmailexistation = async (req, res) => {
+    try {
+        const db = await connectMongoDB(); 
+        const collection = db.collection('users'); // Assuming a "users" collection
 
+        const { email } = req.body;
+
+        // Check if the user already exists
+        const existingUser = await collection.findOne({ email });
+        if (existingUser) {
+            return res.status(200).json({status:true,isuserexist:true, message: 'Email already exists' });
+        }
+
+       
+     
+
+        res.status(200).json({ 
+            status: true,
+            isuserexist:false,
+            message: 'Email do not exists', 
+
+            
+        });
+    } catch (err) {
+        console.error(err);
+        if (err.code === 11000) {
+            // Duplicate key error for unique fields
+            return res.status(400).json({ message: 'User already exists' });
+        }
+        res.status(500).json({ message: 'Server error', error: err });
+    }
+};
 // exports.register = async (req, res) => {
 //     try {
 //         const db = await connectMongoDB(); 
@@ -161,6 +199,81 @@ exports.login = async (req, res) => {
         );
         // Send tokens
         res.status(200).json({ status:true,userId:user._id,authToken, refreshToken });
+    } catch (err) {
+        console.log('Error:', err);
+        res.status(500).json({ message: 'Server error', error: err });
+    }
+};
+// Check email existence and send forgot password link
+exports.checkEmailAndSendResetLink = async (req, res) => {
+    try {
+        const { email } = req.body;
+
+        const db = await connectMongoDB();
+        const collection = db.collection('users');
+
+        // Check if the email exists
+        const user = await collection.findOne({ username: email });
+        if (!user) {
+            return res.status(200).json({status:true, message: 'Email not registered' });
+        }
+
+        // Generate a reset token
+        const resetToken = jwt.sign(
+            { id: user._id },
+            process.env.JWT_RESET_SECRET,
+            { expiresIn: '1h' }
+        );
+
+        // Create a transporter to send the email
+        const transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: process.env.EMAIL_USER, // Your email
+                pass: process.env.EMAIL_PASS  // Your email password
+            }
+        });
+
+        const resetLink = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+
+        const mailOptions = {
+            from: process.env.EMAIL_USER,
+            to: email,
+            subject: 'Password Reset Link',
+            text: `Click the link to reset your password: ${resetLink}`
+        };
+
+        await transporter.sendMail(mailOptions);
+
+        res.status(200).json({ message: 'Password reset link sent to your email' });
+    } catch (err) {
+        console.log('Error:', err);
+        res.status(500).json({ message: 'Server error', error: err });
+    }
+};
+
+// Reset password
+exports.resetPassword = async (req, res) => {
+    try {
+        const { resetToken, newPassword } = req.body;
+
+        // Verify the reset token
+        const decoded = jwt.verify(resetToken, process.env.JWT_RESET_SECRET);
+       
+        const db = await connectMongoDB();
+        const collection = db.collection('users');
+
+        // Hash the new password
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(newPassword, salt);
+
+        // Update the user's password
+        await collection.updateOne(
+            { _id: decoded.id },
+            { $set: { password: hashedPassword } }
+        );
+
+        res.status(200).json({ message: 'Password reset successfully' });
     } catch (err) {
         console.log('Error:', err);
         res.status(500).json({ message: 'Server error', error: err });
