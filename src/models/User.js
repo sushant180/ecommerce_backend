@@ -3,11 +3,28 @@ const bcrypt = require('bcryptjs');
 
 // Define the User schema
 const userSchema = new mongoose.Schema({
-    name: {
+    title: {
         type: String,
         trim: true
     },
-
+    firstname: {
+        type: String,
+        trim: true
+    },
+    dob: {
+        type: Date,
+        
+        validate: {
+            validator: function (value) {
+                return value <= new Date(); // Ensure no future dates
+            },
+            message: 'Date of birth cannot be in the future',
+        },
+    },
+    lastname: {
+        type: String,
+        trim: true
+    },
     email: {
         type: String,
         unique: true,
@@ -15,7 +32,7 @@ const userSchema = new mongoose.Schema({
         lowercase: true,
         match: [/.+\@.+\..+/, 'Please fill a valid email address'],
     },
-
+    
     password: {
         type: String,
         required: true,

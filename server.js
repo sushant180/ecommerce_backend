@@ -13,7 +13,7 @@ app.use(cors({ origin: 'http://localhost:3000' }));
 //auth router
 app.post('/login', authController.login); // Route for login
 app.post('/register', authController.register); // Route for registration
-
+app.post('/checkmailexistation', authController.checkmailexistation);
 // mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
 //     .then(() => console.log('MongoDB connected successfully'))
 //     .catch(err => console.log('MongoDB connection error:', err));
