@@ -1,23 +1,20 @@
 const jwt = require('jsonwebtoken');
-const { connectMongoDB } = require('../config/db');
+
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 // User registration controller
 exports.register = async (req, res) => {
     try {
-        const db = await connectMongoDB(); 
-        const collection = db.collection('users'); // Assuming a "users" collection
+      
 
         const { email, password ,title,firstname , lastname , dob} = req.body;
 
         // Check if the user already exists
-        const existingUser = await collection.findOne({ email });
+        const existingUser = await User.findOne({ email });
         if (existingUser) {
             return res.status(200).json({ message: 'Email already exists' });
         }
 
-        // Create a new User instance to use the model's pre-save middleware for hashing
-        // Trigger model validation (if needed)
        
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
@@ -31,7 +28,7 @@ exports.register = async (req, res) => {
             dobDate});
         await newUser.validate();
         // Save user to MongoDB
-        const result = await collection.insertOne(
+        const result = await User.insertOne(
             newUser
         );
 
@@ -48,7 +45,7 @@ exports.register = async (req, res) => {
         );
       
         // Update refresh token in the database
-        await collection.updateOne(
+        await User.updateOne(
             { email },
             { 
                 $set: { 
@@ -76,13 +73,12 @@ exports.register = async (req, res) => {
 };
 exports.checkmailexistation = async (req, res) => {
     try {
-        const db = await connectMongoDB(); 
-        const collection = db.collection('users'); // Assuming a "users" collection
+         // Assuming a "users" collection
 
         const { email } = req.body;
 
         // Check if the user already exists
-        const existingUser = await collection.findOne({ email });
+        const existingUser = await User.findOne({ email });
         if (existingUser) {
             return res.status(200).json({status:true,isuserexist:true, message: 'Email already exists' });
         }
@@ -161,11 +157,11 @@ exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const db = await connectMongoDB(); 
-        const collection = db.collection('users');
+        // const db = await connectMongoDB(); 
+        // const collection = db.collection('users');
    console.log(email);
         // Check if the user exists
-        const user = await collection.findOne({ email });
+        const user = await User.findOne({ email });
         console.log(user);
         if (!user) {
             return res.status(200).json({ status: false, message: 'User not registered' });
@@ -188,7 +184,7 @@ exports.login = async (req, res) => {
             process.env.JWT_REFRESH_SECRET,
             { expiresIn: '30d' }
         );
-        await collection.updateOne(
+        await User.updateOne(
             { email },
             { 
                 $set: { 
@@ -205,15 +201,11 @@ exports.login = async (req, res) => {
     }
 };
 // Check email existence and send forgot password link
-exports.checkEmailAndSendResetLink = async (req, res) => {
+exports.forgotpassword = async (req, res) => {
     try {
         const { email } = req.body;
 
-        const db = await connectMongoDB();
-        const collection = db.collection('users');
-
-        // Check if the email exists
-        const user = await collection.findOne({ username: email });
+        const user = await User.findOne({ username: email });
         if (!user) {
             return res.status(200).json({status:true, message: 'Email not registered' });
         }
@@ -260,20 +252,19 @@ exports.resetPassword = async (req, res) => {
         // Verify the reset token
         const decoded = jwt.verify(resetToken, process.env.JWT_RESET_SECRET);
        
-        const db = await connectMongoDB();
-        const collection = db.collection('users');
+     
 
         // Hash the new password
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(newPassword, salt);
 
         // Update the user's password
-        await collection.updateOne(
+        await User.updateOne(
             { _id: decoded.id },
             { $set: { password: hashedPassword } }
         );
 
-        res.status(200).json({ message: 'Password reset successfully' });
+        res.status(200).json({ status:true,message: 'Password reset successfully' });
     } catch (err) {
         console.log('Error:', err);
         res.status(500).json({ message: 'Server error', error: err });

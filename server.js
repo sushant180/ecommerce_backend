@@ -2,18 +2,28 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
-const authController = require('./src/controllers/authController');
+const connectDB = require("./src/config/db");
+const productRoutes = require("./src/routes/productRoutes");
+const categoryRoutes = require("./src/routes/categoryRoutes");
+const cartRoutes = require("./src/routes/cartRoutes");
+const authRoutes=require("./src/routes/authRoutes");
 const app = express();
-
+//connect with database
+connectDB();
 // Use body-parser middleware to parse JSON data
 
 app.use(bodyParser.json());
 app.use(cors({ origin: 'http://localhost:3000' }));
 
-//auth router
-app.post('/login', authController.login); // Route for login
-app.post('/register', authController.register); // Route for registration
-app.post('/checkmailexistation', authController.checkmailexistation);
+//auth routes
+app.use("/api/auth", authRoutes);
+
+
+//product reutes
+app.use("/api/products", productRoutes);
+app.use("/api/category", categoryRoutes);
+app.use("/api/cart", cartRoutes);
+
 // mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
 //     .then(() => console.log('MongoDB connected successfully'))
 //     .catch(err => console.log('MongoDB connection error:', err));
