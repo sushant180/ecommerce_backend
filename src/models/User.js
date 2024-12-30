@@ -35,9 +35,9 @@ const userSchema = new mongoose.Schema({
     
     password: {
         type: String,
-        required: true,
+        required: false,
     },
-
+    authSource: { type: String, default: 'self' },
     phone: {
         type: String,
     },

@@ -303,11 +303,12 @@ exports.googleauth= async (req, res) => {
     const { email, given_name, family_name } = payload;
 
     // Check if the user already exists in the database
+    
     let user = await User.findOne({ email });
     if (!user) {
       // Create a new user if they don't exist
     const newUser = new User(
-        { email:email,firstname:given_name,lastname:family_name,
+        { email:email,firstname:given_name,lastname:family_name,authSource:"google"
 
         });
    
@@ -315,7 +316,7 @@ exports.googleauth= async (req, res) => {
     const result = await newUser.save();
 
     }
-   
+  
     // Generate tokens
     const authToken = jwt.sign(
         { id: user._id },
