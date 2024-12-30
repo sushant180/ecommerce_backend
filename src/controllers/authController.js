@@ -2,6 +2,8 @@ const jwt = require('jsonwebtoken');
 
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
+const { OAuth2Client } = require('google-auth-library');
+const client = new OAuth2Client();
 // User registration controller
 exports.register = async (req, res) => {
     try {
@@ -270,3 +272,78 @@ exports.resetPassword = async (req, res) => {
         res.status(500).json({ message: 'Server error', error: err });
     }
 };
+
+// Assuming a User model is defined in your app
+
+
+
+
+
+
+
+
+
+
+// Google Authentication Endpoint
+exports.googleauth= async (req, res) => {
+  const { credential } = req.body;
+
+  if (!credential) {
+    return res.status(400).json({ status:false,error: 'Missing credential or client_id' });
+  }
+
+  try {
+    // Verify the ID token with Google's API
+    const ticket = await client.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_AUTH_CLIENT_ID,
+    });
+    const payload = ticket.getPayload();
+
+    const { email, given_name, family_name } = payload;
+
+    // Check if the user already exists in the database
+    let user = await User.findOne({ email });
+    if (!user) {
+      // Create a new user if they don't exist
+    const newUser = new User(
+        { email:email,firstname:given_name,lastname:family_name,
+
+        });
+   
+    // Save user to MongoDB
+    const result = await newUser.save();
+
+    }
+   
+    // Generate tokens
+    const authToken = jwt.sign(
+        { id: user._id },
+        process.env.JWT_SECRET,
+        { expiresIn: '15m' }
+    );
+    const refreshToken = jwt.sign(
+        { id: user._id },
+        process.env.JWT_REFRESH_SECRET,
+        { expiresIn: '30d' }
+    );
+  
+    // Update refresh token in the database
+    await User.updateOne(
+        { email },
+        { 
+            $set: { 
+                refreshToken: refreshToken,
+                tokenIssuedAt: new Date(),
+            } 
+        }
+    );
+    
+    // Send the token and user details as JSON (React prefers JSON responses)
+    res.status(200).json({ status:true,userId:user._id,authToken, refreshToken });
+  } catch (err) {
+    console.error('Error during Google Authentication:', err);
+    res.status(400).json({ error: 'Authentication failed', details: err.message });
+  }
+};
+
