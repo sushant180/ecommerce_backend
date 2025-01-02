@@ -7,17 +7,37 @@ const productRoutes = require("./src/routes/productRoutes");
 const categoryRoutes = require("./src/routes/categoryRoutes");
 const cartRoutes = require("./src/routes/cartRoutes");
 const authRoutes=require("./src/routes/authRoutes");
+const { sendEmail } = require('./src/services/sesmailservices');
 const app = express();
 //connect with database
 connectDB();
 // Use body-parser middleware to parse JSON data
 
 app.use(bodyParser.json());
-app.use(cors({ origin: 'http://localhost:3000' }));
-
+// app.use(cookieParser());
+app.use(cors({ 
+    origin: 'http://localhost:3000', // Replace with your React app's domain in production
+    credentials: true, 
+}));
 //auth routes
 app.use("/api/auth", authRoutes);
+app.post('/send-email', async (req, res) => {
+    const { to, subject, body } = req.body;
 
+    try {
+        if(to !==null){
+            const result = await sendEmail({ to, subject, body });
+            res.status(200).json({ message: 'Email sent successfully!', result });
+        }
+        else{
+            res.status(200).json({ message: 'to, subject, body cannot be null', }); 
+        }
+        
+        
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to send email', details: error.message });
+    }
+});
 
 //product reutes
 app.use("/api/products", productRoutes);

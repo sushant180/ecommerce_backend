@@ -4,13 +4,16 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const { OAuth2Client } = require('google-auth-library');
 const client = new OAuth2Client();
+const { sendEmail } = require('../services/sesmailservices');
+const getEmailTemplate = require('../services/emailTemplate');
+const getResetPasswordTemplate=require('../services/resetpasswordemailTemplate');
 // User registration controller
 exports.register = async (req, res) => {
     try {
       
 
         const { email, password ,title,firstname , lastname , dob} = req.body;
-
+        
         // Check if the user already exists
         const existingUser = await User.findOne({ email });
         if (existingUser) {
@@ -30,9 +33,7 @@ exports.register = async (req, res) => {
             dobDate});
         await newUser.validate();
         // Save user to MongoDB
-        const result = await User.insertOne(
-            newUser
-        );
+        const result = await newUser.save();
 
         // Generate tokens
         const authToken = jwt.sign(
@@ -57,6 +58,8 @@ exports.register = async (req, res) => {
             }
         );
 
+        const body = getEmailTemplate(firstname);
+        await sendEmail({to: email, subject:'Welcome to Croco Italia!',body: body});
         res.status(200).json({ 
             status: true,
             message: 'User registered successfully', 
@@ -206,8 +209,8 @@ exports.login = async (req, res) => {
 exports.forgotpassword = async (req, res) => {
     try {
         const { email } = req.body;
-
-        const user = await User.findOne({ username: email });
+       console.log(email);
+        const user = await User.findOne({ email: email });
         if (!user) {
             return res.status(200).json({status:true, message: 'Email not registered' });
         }
@@ -219,25 +222,13 @@ exports.forgotpassword = async (req, res) => {
             { expiresIn: '1h' }
         );
 
-        // Create a transporter to send the email
-        const transporter = nodemailer.createTransport({
-            service: 'gmail',
-            auth: {
-                user: process.env.EMAIL_USER, // Your email
-                pass: process.env.EMAIL_PASS  // Your email password
-            }
-        });
+       
 
-        const resetLink = `${process.env.FRONTEND_URL}/reset-password/${resetToken}`;
+        const resetLink = `${process.env.FRONTEND_URL}/reset-password/token=${resetToken}`;
 
-        const mailOptions = {
-            from: process.env.EMAIL_USER,
-            to: email,
-            subject: 'Password Reset Link',
-            text: `Click the link to reset your password: ${resetLink}`
-        };
+        const body = getResetPasswordTemplate(user.firstname, resetLink);
 
-        await transporter.sendMail(mailOptions);
+        await sendEmail({to: email, subject:'Welcome to Croco Italia!',body: body});
 
         res.status(200).json({ message: 'Password reset link sent to your email' });
     } catch (err) {
