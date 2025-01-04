@@ -37,11 +37,10 @@ exports.createProduct = async (req, res) => {
     }
 };
 
-// Get all products
 exports.getProducts = async (req, res) => {
     try {
         let query = {};
-         
+
         // Handling text and other filters
         if (req.query.name) query.name = { $regex: req.query.name, $options: "i" }; // Case-insensitive search
         if (req.query.categories) query.categories = { $in: req.query.categories.split(",") };
@@ -64,13 +63,23 @@ exports.getProducts = async (req, res) => {
             }
         }
 
-        const products = await Product.find(query);
+        // Define sorting order
+        let sortOrder = {};
+        if (req.query.sortByPrice) {
+            sortOrder.price = req.query.sortByPrice === 'asc' ? 1 : -1;
+        }
+
+        // Fetching products with query and populating color and category fields
+        const products = await Product.find(query)
+            .populate('color', 'name hexValue') // Assuming color model has 'name' and 'hexValue'
+            .populate('categories', 'name description') // Assuming category model has 'name' and 'description'
+            .sort(sortOrder);
+
         const total = await Product.countDocuments(query);
-        console.log(products);
         res.status(200).json({
             status: true,
             message: "Products retrieved successfully",
-            "total":total,
+            total: total,
             data: {
                 products: products.map(product => ({
                     id: product._id,
@@ -78,8 +87,8 @@ exports.getProducts = async (req, res) => {
                     description: product.description,
                     price: product.price,
                     quantity: product.quantity,
-                    color: product.color,
-                    categories: product.categories,
+                    color: product.color, // Now includes populated color details
+                    categories: product.categories, // Now includes populated category details
                     images: product.images,
                     sizes: product.sizes,
                     sku: product.sku,
@@ -98,6 +107,8 @@ exports.getProducts = async (req, res) => {
         });
     }
 };
+
+
 
 
 // Update an existing product

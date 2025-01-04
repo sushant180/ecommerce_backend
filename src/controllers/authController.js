@@ -264,16 +264,6 @@ exports.resetPassword = async (req, res) => {
     }
 };
 
-// Assuming a User model is defined in your app
-
-
-
-
-
-
-
-
-
 
 // Google Authentication Endpoint
 exports.googleauth= async (req, res) => {

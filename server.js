@@ -8,6 +8,10 @@ const categoryRoutes = require("./src/routes/categoryRoutes");
 const cartRoutes = require("./src/routes/cartRoutes");
 const authRoutes=require("./src/routes/authRoutes");
 const { sendEmail } = require('./src/services/sesmailservices');
+const colorRoutes = require("./src/routes/colorRoutes");
+const wishlistRoutes = require("./src/routes/wishlistRoutes");
+const checkoutRoutes = require("./src/routes/checkoutRoutes");
+const orderRoutes = require("./src/routes/orderRoutes");
 const app = express();
 //connect with database
 connectDB();
@@ -21,6 +25,10 @@ app.use(cors({
 }));
 //auth routes
 app.use("/api/auth", authRoutes);
+app.use("/api/color", colorRoutes);
+app.use("/api/wishlist", wishlistRoutes);
+app.use("/api/checkout", checkoutRoutes);
+app.use("/api/order", orderRoutes);
 app.post('/send-email', async (req, res) => {
     const { to, subject, body } = req.body;
 
