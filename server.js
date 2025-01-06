@@ -12,6 +12,7 @@ const colorRoutes = require("./src/routes/colorRoutes");
 const wishlistRoutes = require("./src/routes/wishlistRoutes");
 const checkoutRoutes = require("./src/routes/checkoutRoutes");
 const orderRoutes = require("./src/routes/orderRoutes");
+const addressRoutes = require("./src/routes/addressRoutes");
 const app = express();
 //connect with database
 connectDB();
@@ -51,6 +52,7 @@ app.post('/send-email', async (req, res) => {
 app.use("/api/products", productRoutes);
 app.use("/api/category", categoryRoutes);
 app.use("/api/cart", cartRoutes);
+app.use("/api/address", addressRoutes);
 
 // mongoose.connect(process.env.MONGO_URL, { useNewUrlParser: true, useUnifiedTopology: true })
 //     .then(() => console.log('MongoDB connected successfully'))

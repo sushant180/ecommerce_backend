@@ -212,7 +212,7 @@ exports.forgotpassword = async (req, res) => {
        console.log(email);
         const user = await User.findOne({ email: email });
         if (!user) {
-            return res.status(200).json({status:true, message: 'Email not registered' });
+            return res.status(200).json({status:true, isuserexist:false,message: 'Email not registered' });
         }
 
         // Generate a reset token
@@ -230,7 +230,7 @@ exports.forgotpassword = async (req, res) => {
 
         await sendEmail({to: email, subject:'Welcome to Croco Italia!',body: body});
 
-        res.status(200).json({ message: 'Password reset link sent to your email' });
+        res.status(200).json({ status:true,message: 'Password reset link sent to your email' });
     } catch (err) {
         console.log('Error:', err);
         res.status(500).json({ message: 'Server error', error: err });
@@ -325,7 +325,7 @@ exports.googleauth= async (req, res) => {
     res.status(200).json({ status:true,userId:user._id,authToken, refreshToken });
   } catch (err) {
     console.error('Error during Google Authentication:', err);
-    res.status(400).json({ error: 'Authentication failed', details: err.message });
+    res.status(500).json({ error: 'Authentication failed', details: err.message });
   }
 };
 
