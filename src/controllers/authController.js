@@ -33,7 +33,9 @@ exports.register = async (req, res) => {
             dobDate});
         await newUser.validate();
         // Save user to MongoDB
+
         const result = await newUser.save();
+
 
         // Generate tokens
         const authToken = jwt.sign(
