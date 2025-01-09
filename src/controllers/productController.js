@@ -1,5 +1,5 @@
 const Product = require("../models/productModel");
-
+const Content = require('../models/contentModel'); // Import the Content model
 // Create a new product
 exports.createProduct = async (req, res) => {
     try {
@@ -174,9 +174,11 @@ exports.updateProduct = async (req, res) => {
 };
 
 
+
+
 exports.getProductById = async (req, res) => {
     try {
-        const productId = req.params.productId;  // Get the ID from the request parameters
+        const productId = req.params.productId;  // Get the product ID from the request parameters
         const product = await Product.findById(productId);  // Fetch the product by ID
 
         if (!product) {
@@ -186,16 +188,27 @@ exports.getProductById = async (req, res) => {
             });
         }
 
+        const contentId = '677ebf6688b461e393b4ec96';  // Static content ID for now
+        const content = await Content.findById(contentId);  // Fetch the content by ID
+
+        if (!content) {
+            return res.status(404).json({
+                status: false,
+                message: 'Content not found'
+            });
+        }
+
         res.status(200).json({
             status: true,
-            message: 'Product retrieved successfully',
-            product: product
+            message: 'Product and content retrieved successfully',
+            product: product,
+            content: content
         });
     } catch (error) {
-        console.error('Error fetching product:', error);
+        console.error('Error fetching product or content:', error);
         res.status(500).json({
             status: false,
-            message: 'Failed to retrieve product'
+            message: 'Failed to retrieve product or content'
         });
     }
 };

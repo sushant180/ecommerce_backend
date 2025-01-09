@@ -39,7 +39,11 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: ['Processing', 'Shipped', 'Delivered', 'Cancelled'],
       default: 'Processing'
-    }
+    },
+    size: {
+        type: String,
+        required: true
+      }
   },
   {
     timestamps: true // Automatically manage createdAt and updatedAt fields
