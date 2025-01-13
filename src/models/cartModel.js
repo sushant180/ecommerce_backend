@@ -12,7 +12,8 @@ const cartItemSchema = new mongoose.Schema({
         required: true,
         min: [1, 'Quantity must be at least 1'],
         default: 1
-    }
+    },
+    size: { type: String, required: true , default: 'N/A'},
 }, {
     timestamps: {
         createdAt: 'addedAt'  // Customize the timestamp field name
@@ -24,10 +25,11 @@ const cartSchema = new mongoose.Schema({
     user: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'User',  // Assuming you have a User model
-        required: true
+        required: false
     },
     items: [cartItemSchema],  // Embed the cartItemSchema for items in the cart
-    session: {
+    
+    guestToken: {
         type: String,  // Session ID if not logged in or additional identification
         required: false
     },

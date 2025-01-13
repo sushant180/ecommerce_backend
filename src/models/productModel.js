@@ -4,7 +4,7 @@ const mongoose = require("mongoose");
 const productSchema = new mongoose.Schema(
     {
         name: { type: String, required: true },
-        description: { type: String },
+        description: [{ type: String }],
         price: { type: Number, required: true },
         quantity: { type: Number, default: 0 },
         color: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Color' }], // Reference to colors in the colors master table

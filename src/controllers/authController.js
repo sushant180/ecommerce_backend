@@ -4,6 +4,7 @@ const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const { OAuth2Client } = require('google-auth-library');
 const client = new OAuth2Client();
+const Cart = require('../models/cartModel');
 const { sendEmail } = require('../services/sesmailservices');
 const getEmailTemplate = require('../services/emailTemplate');
 const getResetPasswordTemplate=require('../services/resetpasswordemailTemplate');
@@ -12,7 +13,7 @@ exports.register = async (req, res) => {
     try {
       
 
-        const { email, password ,title,firstname , lastname , dob} = req.body;
+        const { email, password ,title,firstname , lastname , dob, guestToken} = req.body;
         
         // Check if the user already exists
         const existingUser = await User.findOne({ email });
@@ -59,7 +60,10 @@ exports.register = async (req, res) => {
                 } 
             }
         );
-
+ // Handle guest cart migration, if applicable
+ if (guestToken) {
+    await migrateGuestCartToUser(newUser._id, guestToken);
+}
         const body = getEmailTemplate(firstname);
         await sendEmail({to: email, subject:'Welcome to Croco Italia!',body: body});
         res.status(200).json({ 
@@ -162,7 +166,7 @@ exports.checkmailexistation = async (req, res) => {
 // User login controller
 exports.login = async (req, res) => {
     try {
-        const { email, password } = req.body;
+        const { email, password ,guestToken} = req.body;
 
         // const db = await connectMongoDB(); 
         // const collection = db.collection('users');
@@ -200,6 +204,9 @@ exports.login = async (req, res) => {
                 } 
             }
         );
+        if (guestToken) {
+            await migrateGuestCartToUser(user._id, guestToken);
+        }
         // Send tokens
         res.status(200).json({ status:true,userId:user._id,authToken, refreshToken });
     } catch (err) {
@@ -226,7 +233,7 @@ exports.forgotpassword = async (req, res) => {
 
        
 
-        const resetLink = `${process.env.FRONTEND_URL}/reset-password/token=${resetToken}`;
+        const resetLink = `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`;
 
         const body = getResetPasswordTemplate(user.firstname, resetLink);
 
@@ -262,14 +269,14 @@ exports.resetPassword = async (req, res) => {
         res.status(200).json({ status:true,message: 'Password reset successfully' });
     } catch (err) {
         console.log('Error:', err);
-        res.status(500).json({ message: 'Server error', error: err });
+        res.status(500).json({ message: 'Invalid or reset link has been expired', error: err });
     }
 };
 
 
 // Google Authentication Endpoint
 exports.googleauth= async (req, res) => {
-  const { credential } = req.body;
+  const { credential,guestToken } = req.body;
 
   if (!credential) {
     return res.status(400).json({ status:false,error: 'Missing credential or client_id' });
@@ -322,7 +329,9 @@ exports.googleauth= async (req, res) => {
             } 
         }
     );
-    
+    if (guestToken) {
+        await migrateGuestCartToUser(user._id, guestToken);
+    }
     // Send the token and user details as JSON (React prefers JSON responses)
     res.status(200).json({ status:true,userId:user._id,authToken, refreshToken });
   } catch (err) {
@@ -331,3 +340,35 @@ exports.googleauth= async (req, res) => {
   }
 };
 
+const migrateGuestCartToUser = async (userId, guestToken) => {
+    const guestCart = await Cart.findOne({ guestToken, status: 'Active' });
+
+    if (guestCart) {
+        let userCart = await Cart.findOne({ user: userId, status: 'Active' });
+
+        if (userCart) {
+            // Merge items from guest cart into user's cart
+            guestCart.items.forEach((guestItem) => {
+                const existingItemIndex = userCart.items.findIndex(
+                    (item) => item.product.toString() === guestItem.product.toString() && item.size === guestItem.size
+                );
+
+                if (existingItemIndex > -1) {
+                    userCart.items[existingItemIndex].quantity += guestItem.quantity;
+                } else {
+                    userCart.items.push(guestItem);
+                }
+            });
+
+            await userCart.save();
+        } else {
+            // Assign the guest cart to the user
+            guestCart.user = userId;
+            guestCart.guestToken = null;
+            await guestCart.save();
+        }
+
+        // Remove the guest cart after migration
+        await Cart.deleteOne({ guestToken });
+    }
+};

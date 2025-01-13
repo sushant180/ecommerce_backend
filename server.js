@@ -23,9 +23,23 @@ connectDB();
 
 app.use(bodyParser.json());
 // app.use(cookieParser());
-app.use(cors({ 
-    origin: 'http://localhost:3000', // Replace with your React app's domain in production
-    credentials: true, 
+const allowedOrigins = [
+    'https://dummyhosting.crocoitalia.com', // Production
+    'http://localhost:3000',               // Development
+];
+
+app.use(cors({
+    origin: function (origin, callback) {
+        // Allow requests with no origin (e.g., mobile apps or curl requests)
+        if (!origin) return callback(null, true);
+
+        if (allowedOrigins.includes(origin)) {
+            callback(null, true); // Allow the origin
+        } else {
+            callback(new Error('Not allowed by CORS')); // Reject the origin
+        }
+    },
+    credentials: true, // Enable sending cookies and authorization headers
 }));
 //auth routes
 app.use("/api/auth", authRoutes);
