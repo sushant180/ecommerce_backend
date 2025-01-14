@@ -14,6 +14,7 @@ const cartItemSchema = new mongoose.Schema({
         default: 1
     },
     size: { type: String, required: true , default: 'N/A'},
+   
 }, {
     timestamps: {
         createdAt: 'addedAt'  // Customize the timestamp field name

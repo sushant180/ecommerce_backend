@@ -1,5 +1,6 @@
 // controllers/cartController.js
 const Cart = require('../models/cartModel'); // Assume the Cart model is correctly set up as previously defined
+const mongoose = require('mongoose');
 
 // Create a new cart
 exports.createCart = async (req, res) => {
@@ -40,10 +41,10 @@ exports.getCartByUser = async (req, res) => {
             }
 
             // Find the cart for the logged-in user
-            cart = await Cart.findOne({ user: userId }).populate('items.product');
+            cart = await Cart.findOne({ user: userId,status: 'Active' }).populate('items.product');
         } else if (guestToken) {
             // Find the cart for the guest user
-            cart = await Cart.findOne({ guestToken }).populate('items.product');
+            cart = await Cart.findOne({ guestToken,status: 'Active' }).populate('items.product');
         }
 
         // Handle case where no cart is found
@@ -64,6 +65,8 @@ exports.getCartByUser = async (req, res) => {
                 size: item.size, // selected si
                 quantity: item.quantity,
                 total: item.quantity * item.product.price,
+                id:item.id
+                
             })),
             totalItems: cart.items.reduce((sum, item) => sum + item.quantity, 0),
             totalPrice: cart.items.reduce((sum, item) => sum + item.quantity * item.product.price, 0),
@@ -113,7 +116,7 @@ exports.addItemToCart = async (req, res) => {
             });
         }
 
-        const query = userId ? { user: userId } : { guestToken };
+        const query = userId ? { user: userId,status: 'Active'} : { guestToken,status: 'Active' };
         let cart = await Cart.findOne(query);
 
         if (!cart) {
@@ -237,12 +240,13 @@ exports.updateCartItem = async (req, res) => {
     try {
         const { userId, guestToken, itemId, quantity, size } = req.body;
 
-        const query = userId ? { user: userId } : { guestToken };
+        const query = userId ? { user: userId,status: 'Active' } : { guestToken,status: 'Active' };
         const cart = await Cart.findOne(query);
         if (!cart) {
             return res.status(404).json({ success: false, message: 'Cart not found' });
         }
-
+        
+        //  const objectIdItem =new mongoose.Types.ObjectId(itemId);
         const itemIndex = cart.items.findIndex(item => item._id.toString() === itemId);
         if (itemIndex > -1) {
             cart.items[itemIndex].quantity = quantity; // Update quantity
@@ -285,7 +289,7 @@ exports.removeItemFromCart = async (req, res) => {
     try {
         const { userId, guestToken, itemId } = req.body;
 
-        const query = userId ? { user: userId } : { guestToken };
+        const query = userId ? { user: userId,status: 'Active' } : { guestToken,status: 'Active' };
         const cart = await Cart.findOne(query);
         if (!cart) {
             return res.status(404).json({ success: false, message: 'Cart not found' });
