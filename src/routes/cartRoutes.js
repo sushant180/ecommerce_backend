@@ -7,7 +7,7 @@ router.post('/create-cart', cartController.createCart);  // Create a new cart
 router.get('/get-cart-by-user',cartController.getCartByUser);  // Get a user's cart
 router.post('/add-to-the-cart', cartController.addItemToCart);  // Add an item to the cart
 router.put('/update-item',cartController.updateCartItem);  // Update an item in the cart
-router.delete('/remove-item/:userId/:itemId',cartController.removeItemFromCart);  // Remove an item from the cart
+router.post('/remove-item',cartController.removeItemFromCart);  // Remove an item from the cart
 router.post('/checkout',cartController.checkoutCart);  // Checkout the cart
 
 module.exports = router;

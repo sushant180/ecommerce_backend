@@ -14,6 +14,7 @@ const checkoutRoutes = require("./src/routes/checkoutRoutes");
 const orderRoutes = require("./src/routes/orderRoutes");
 const addressRoutes = require("./src/routes/addressRoutes");
 const contentRoutes = require("./src/routes/contentRoutes");
+const userRoutes = require("./src/routes/userProfileRoutes");
 const path = require('path');
 const app = express();
 
@@ -47,6 +48,7 @@ app.use("/api/color", colorRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/checkout", checkoutRoutes);
 app.use("/api/order", orderRoutes);
+app.use("/api/get-user",userRoutes);
 app.post('/send-email', async (req, res) => {
     const { to, subject, body } = req.body;
 
