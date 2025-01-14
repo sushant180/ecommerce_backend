@@ -6,6 +6,7 @@ const authenticateToken = require("../config/middleware/authenticateToken");
 router.post('/add-address', authenticateToken,addressController.addaddress); // Route for save address
 router.get('/getAllAddresses',authenticateToken, addressController.getAllAddresses);
 router.get('/getAddressById', authenticateToken,addressController.getAddressById);
+router.post('/updateAddressById', authenticateToken,addressController.updateAddress);
   //getAllAddresses
   //getAddressById
 module.exports = router;

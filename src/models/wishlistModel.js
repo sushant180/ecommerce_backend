@@ -6,8 +6,12 @@ const wishlistSchema = new Schema({
   userId: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',
-    required: true
-  },
+    required: false
+  }, 
+  guestToken: {
+    type: String,  // Session ID if not logged in or additional identification
+    required: false
+},
   products: [
     {
       productId: {

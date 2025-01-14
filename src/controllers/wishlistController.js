@@ -1,16 +1,28 @@
-// controllers/wishlistController.js
 const Wishlist = require('../models/wishlistModel');
 
 // Add product to wishlist
 exports.addToWishlist = async (req, res) => {
-  const { userId, productId } = req.body;
+  const { userId, guestToken, productId } = req.body;
 
   try {
-    let wishlist = await Wishlist.findOne({ userId });
+    // Determine query based on userId or guestToken
+    if(!userId && !guestToken){
+      
+        return res.status(400).json({ message: 'userId or guestToken must be provided' });
+  
+    }
+    const query = userId ? { userId } : { guestToken };
+    let wishlist = await Wishlist.findOne(query);
 
     if (!wishlist) {
-      wishlist = new Wishlist({ userId, products: [{ productId }] });
+      // Create a new wishlist if none exists
+      wishlist = new Wishlist({
+        userId,
+        guestToken,
+        products: [{ productId }],
+      });
     } else {
+      // Check if the product already exists in the wishlist
       const productExists = wishlist.products.some(
         (item) => item.productId.toString() === productId
       );
@@ -19,6 +31,7 @@ exports.addToWishlist = async (req, res) => {
         return res.status(400).json({ message: 'Product already in wishlist' });
       }
 
+      // Add the product to the wishlist
       wishlist.products.push({ productId });
     }
 
@@ -31,15 +44,23 @@ exports.addToWishlist = async (req, res) => {
 
 // Remove product from wishlist
 exports.removeFromWishlist = async (req, res) => {
-  const { userId, productId } = req.body;
+  const { userId, guestToken, productId } = req.body;
 
   try {
-    const wishlist = await Wishlist.findOne({ userId });
+    if(!userId && !guestToken){
+      
+      return res.status(400).json({ message: 'userId or guestToken must be provided' });
+
+  }
+    // Determine query based on userId or guestToken
+    const query = userId ? { userId } : { guestToken };
+    const wishlist = await Wishlist.findOne(query);
 
     if (!wishlist) {
       return res.status(404).json({ message: 'Wishlist not found' });
     }
 
+    // Remove the product from the wishlist
     wishlist.products = wishlist.products.filter(
       (item) => item.productId.toString() !== productId
     );
@@ -51,12 +72,19 @@ exports.removeFromWishlist = async (req, res) => {
   }
 };
 
-// Get wishlist for a user
+// Get wishlist for a user or guest
 exports.getWishlist = async (req, res) => {
-  const { userId } = req.params;
+  const { userId, guestToken } = req.params;
 
   try {
-    const wishlist = await Wishlist.findOne({ userId }).populate('products.productId');
+    if(!userId && !guestToken){
+      
+      return res.status(400).json({ message: 'userId or guestToken must be provided' });
+
+  }
+    // Determine query based on userId or guestToken
+    const query = userId ? { userId } : { guestToken };
+    const wishlist = await Wishlist.findOne(query).populate('products.productId');
 
     if (!wishlist) {
       return res.status(404).json({ message: 'Wishlist not found' });
