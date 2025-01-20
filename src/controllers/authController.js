@@ -339,7 +339,54 @@ exports.googleauth= async (req, res) => {
     res.status(500).json({ error: 'Authentication failed', details: err.message });
   }
 };
+//for auth token validation
+exports.validateAuthToken = (req, res) => {
+    const { token } = req.body;
+  
+    if (!token) {
+      return res.status(400).json({ valid: false, message: "Token is required." });
+    }
+  
+    try {
+     
+      jwt.verify(token, process.env.JWT_SECRET);
+      return res.status(200).json({ valid: true });
+    } catch (err) {
+      return res.status(401).json({ valid: false, message: "Token expired or invalid." });
+    }
+  };
+//get new auth token 
+exports.refreshAuthToken = async (req, res) => {
+    const { refreshToken } = req.body;
+  
+    if (!refreshToken) {
+      return res.status(400).json({ message: "Refresh token is required." });
+    }
+    
+  
+    try {
+        const user = await User.findOne({ refreshToken });
 
+    if (!user) {
+      return res.status(401).json({ message: "Invalid refresh token." });
+    }
+  
+      const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
+      if (!decoded || user.email !== decoded.email) {
+        return res.status(401).json({ message: "Invalid refresh token." });
+      }
+      // Generate a new auth token
+      const newAuthToken = jwt.sign(
+        { id: decoded.id }, // Payload
+        process.env.JWT_SECRET, // JWT secret key
+        { expiresIn: "15m" } // Token expiry
+      );
+  
+      return res.status(200).json({ authToken: newAuthToken });
+    } catch (err) {
+      return res.status(401).json({ message: "Invalid or expired refresh token." });
+    }
+  };
 const migrateGuestCartToUser = async (userId, guestToken) => {
     const guestCart = await Cart.findOne({ guestToken, status: 'Active' });
 

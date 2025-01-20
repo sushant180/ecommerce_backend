@@ -8,6 +8,7 @@ router.post('/register', authController.register); // Route for registration
 router.post('/checkmailexistation', authController.checkmailexistation);// Checkout the cart
 router.post('/google-auth', authController.googleauth);//google auth
 router.post('/forgot-password', authController.forgotpassword);//forgot password email
-router.post('/resetpassword', authController.resetPassword);//reset password 
+router.post('/refresh-token', authController.refreshAuthToken);//reset password 
+router.post('/validate-token', authController.validateAuthToken);
 
 module.exports = router;
