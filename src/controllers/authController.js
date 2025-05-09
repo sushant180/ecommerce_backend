@@ -366,13 +366,14 @@ exports.refreshAuthToken = async (req, res) => {
   
     try {
         const user = await User.findOne({ refreshToken });
-
+  console.log("try oser",user);
     if (!user) {
       return res.status(401).json({ message: "Invalid refresh token." });
     }
   
       const decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
-      if (!decoded || user.email !== decoded.email) {
+      console.log("try oser",decoded);
+      if (!decoded) {
         return res.status(401).json({ message: "Invalid refresh token." });
       }
       // Generate a new auth token

@@ -17,9 +17,15 @@ const contentRoutes = require("./src/routes/contentRoutes");
 const userRoutes = require("./src/routes/userProfileRoutes");
 const path = require('path');
 const app = express();
+const pool = connectDB(); // Connect to PostgreSQL and return the pool instance
 
+// Middleware to pass the pool to all routes
+app.use((req, res, next) => {
+    req.db = pool;
+    next();
+});
 
-connectDB();
+// connectDB();
 // Use body-parser middleware to parse JSON data
 
 app.use(bodyParser.json());
