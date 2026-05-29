@@ -35,7 +35,7 @@ const { MongoClient } = require('mongodb');
 require('dotenv').config();
 
 // MongoDB connection string
-const MONGO_URI = process.env.MONGO_URI || "mongodb+srv://croco:Crocodatabase@cluster0.x4sc7.mongodb.net/Backend_croco";
+const MONGO_URI = process.env.MONGO_URI;
 
 // Function to connect to MongoDB
 const connectDB = async () => {
